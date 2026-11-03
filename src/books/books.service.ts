@@ -1,38 +1,48 @@
 import { Injectable } from '@nestjs/common';
-import { book } from './entities/book-entity.js';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { CrudService } from '../common/crud.service.js';
+import { Book } from './entities/book-entity.js';
+import { BookAuthor } from '../book_authors/entities/book-author-entity.js';
 import { CreateBookDto } from './dto/create-book-dto.js';
+import { UpdateBookDto } from './dto/update-book-dto.js';
 
 @Injectable()
-export class BooksService {
-  private books: book[] = [
-    {
-      id: 1,
-      title: 'The Great Gatsby',
-      author: 'Penulis 1',
-      isbn: '1234567890',
-      publishYear: 2020,
-      isAvailable: true,
-    },
-  ];
+export class BooksService extends CrudService<Book> {
+  constructor(
+    @InjectRepository(Book) repo: Repository<Book>,
+    @InjectRepository(BookAuthor)
+    private readonly bookAuthorRepo: Repository<BookAuthor>,
+  ) {
+    super(repo, {
+      category: true,
+      publisher: true,
+      bookAuthors: { author: true },
+    });
+  }
 
-  // GET /books
-  findAll(): book[] {
-    return this.books;
+  private async syncAuthors(bookId: string, authorIds: string[]) {
+    await this.bookAuthorRepo.delete({ bookId });
+    if (authorIds.length > 0) {
+      await this.bookAuthorRepo.save(
+        authorIds.map((authorId) => ({ bookId, authorId })),
+      );
+    }
   }
 
   // POST /books
-  create(createBookDto: CreateBookDto): book {
-    const newBook: book = {
-      id: this.books.length + 1,
-      title: createBookDto.title,
-      author: createBookDto.author,
-      isbn: createBookDto.isbn,
-      publishYear: createBookDto.publishYear,
-      isAvailable: createBookDto.isAvailable,
-    };
+  override async create(dto: CreateBookDto): Promise<Book> {
+    const { authorIds, ...data } = dto;
+    const book = await super.create(data);
+    if (authorIds) await this.syncAuthors(book.id, authorIds);
+    return this.findOne(book.id);
+  }
 
-    this.books.push(newBook);
-
-    return newBook;
+  // PATCH /books/:id
+  override async update(id: string, dto: UpdateBookDto): Promise<Book> {
+    const { authorIds, ...data } = dto;
+    await super.update(id, data);
+    if (authorIds) await this.syncAuthors(id, authorIds);
+    return this.findOne(id);
   }
 }

@@ -1,16 +1,16 @@
 import {
-  Controller,
-  Get,
-  Post,
-  Delete,
-  Put,
-  Patch,
-  Param,
   Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
 } from '@nestjs/common';
-
 import { BooksService } from './books.service.js';
 import { CreateBookDto } from './dto/create-book-dto.js';
+import { UpdateBookDto } from './dto/update-book-dto.js';
 
 @Controller('books')
 export class BooksController {
@@ -22,41 +22,30 @@ export class BooksController {
     return this.booksService.findAll();
   }
 
+  // GET /books/:id
+  @Get(':id')
+  getBookById(@Param('id', ParseUUIDPipe) id: string) {
+    return this.booksService.findOne(id);
+  }
+
   // POST /books
   @Post()
   createBook(@Body() createBookDto: CreateBookDto) {
     return this.booksService.create(createBookDto);
   }
 
-  // GET /books/:id
-  @Get(':id')
-  getBookById(@Param('id') id: string) {
-    return {
-      data: `Buku dengan ID ${id}`,
-    };
-  }
-
-  // PUT /books/:id
-  @Put(':id')
-  updateBookById(@Param('id') id: string) {
-    return {
-      data: `Buku dengan ID ${id} berhasil diperbarui`,
-    };
-  }
-
   // PATCH /books/:id
   @Patch(':id')
-  updatePartialBook(@Param('id') id: string) {
-    return {
-      data: `Buku dengan ID ${id} berhasil diperbarui sebagian`,
-    };
+  updateBook(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() updateBookDto: UpdateBookDto,
+  ) {
+    return this.booksService.update(id, updateBookDto);
   }
 
-  // DELETE /books/:id
+  // DELETE /books/:id (soft delete)
   @Delete(':id')
-  deleteBookById(@Param('id') id: string) {
-    return {
-      data: `Buku dengan ID ${id} berhasil dihapus`,
-    };
+  deleteBook(@Param('id', ParseUUIDPipe) id: string) {
+    return this.booksService.remove(id);
   }
 }

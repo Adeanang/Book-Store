@@ -17,7 +17,7 @@ export class LogMiddlewareMiddleware implements NestMiddleware {
 
 
        this.logger.log(
-        '${method} ${originalUrl} ${statusCode} ${contenLength || 0 } - ${ResponseTime}ms ${userAgent} ${ip}',
+        `${method} ${originalUrl} ${statusCode} ${contenLength || 0} - ${ResponseTime}ms ${userAgent} ${ip}`,
         
        );
     }

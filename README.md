@@ -113,11 +113,3 @@ Untuk memeriksa hasil build:
 ```bash
 npm run build
 ```
-
-## Catatan
-
-Modul autentikasi masih menggunakan penyimpanan sementara (in-memory) dan belum menggunakan autentikasi JWT secara menyeluruh.
-
-## Lisensi
-
-Project ini dibuat untuk keperluan pembelajaran dan pengembangan.

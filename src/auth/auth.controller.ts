@@ -28,4 +28,9 @@ export class AuthController {
   resetPassword(@Body() dto: RecoveryPasswordDto) {
     return this.authService.resetPassword(dto);
   }
+
+  @Post('password-recovery')
+  passwordRecovery(@Body() dto: RecoveryPasswordDto) {
+    return this.authService.resetPassword(dto);
+  }
 }

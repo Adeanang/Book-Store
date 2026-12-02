@@ -12,6 +12,7 @@ import { Book } from '../books/entities/book-entity.js';
 import { Customer } from '../customers/entities/customer-entity.js';
 import { CreateOrderDto } from './dto/create-order-dto.js';
 import { UpdateOrderStatusDto } from './dto/update-order-status-dto.js';
+import { QueryOrderDto } from './dto/query-order-dto.js';
 
 const RELATIONS = {
   customer: true,
@@ -20,6 +21,15 @@ const RELATIONS = {
   shipment: true,
 } as const;
 
+const ALLOWED_TRANSITIONS: Record<string, string[]> = {
+  pending: ['paid', 'cancelled'],
+  paid: ['processing', 'cancelled'],
+  processing: ['shipped', 'cancelled'],
+  shipped: ['completed'],
+  completed: [],
+  cancelled: [],
+};
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -27,8 +37,16 @@ export class OrdersService {
     private readonly dataSource: DataSource,
   ) {}
 
-  findAll() {
-    return this.repo.find({ relations: RELATIONS, order: { createdAt: 'DESC' } });
+  findAll(query?: QueryOrderDto) {
+    const where: Partial<Pick<Order, 'customerId' | 'status'>> = {};
+    if (query?.customerId) where.customerId = query.customerId;
+    if (query?.status) where.status = query.status;
+
+    return this.repo.find({
+      where,
+      relations: RELATIONS,
+      order: { createdAt: 'DESC' },
+    });
   }
 
   async findOne(id: string) {
@@ -40,6 +58,18 @@ export class OrdersService {
   // Checkout: harga disimpan sebagai snapshot, total dihitung dari item,
   // stok dikurangi. Semua dalam satu transaksi (gagal satu = batal semua).
   async create(dto: CreateOrderDto) {
+    const uniqueIds = new Set(dto.items.map((item) => item.bookId));
+    if (uniqueIds.size !== dto.items.length) {
+      throw new BadRequestException(
+        'Buku yang sama tidak boleh muncul dua kali dalam satu pesanan',
+      );
+    }
+
+    // Urutkan berdasarkan bookId untuk mencegah deadlock saat transaksi bersamaan
+    const sortedItems = [...dto.items].sort((a, b) =>
+      a.bookId.localeCompare(b.bookId),
+    );
+
     const orderId = await this.dataSource.transaction(async (manager) => {
       const customer = await manager.findOne(Customer, {
         where: { id: dto.customerId },
@@ -49,7 +79,7 @@ export class OrdersService {
       let total = 0;
       const items: OrderItem[] = [];
 
-      for (const line of dto.items) {
+      for (const line of sortedItems) {
         const book = await manager.findOne(Book, {
           where: { id: line.bookId },
           lock: { mode: 'pessimistic_write' },
@@ -95,21 +125,32 @@ export class OrdersService {
     return this.findOne(orderId);
   }
 
-  // PATCH /orders/:id/status — jika dibatalkan, stok dikembalikan
+  // PATCH /orders/:id dan /orders/:id/status — jika dibatalkan, stok dikembalikan
   async updateStatus(id: string, dto: UpdateOrderStatusDto) {
     await this.dataSource.transaction(async (manager) => {
       const order = await manager.findOne(Order, {
         where: { id },
-        relations: { items: true },
+        lock: { mode: 'pessimistic_write' },
       });
       if (!order) throw new NotFoundException('Pesanan tidak ditemukan');
 
-      if (order.status === 'cancelled') {
-        throw new BadRequestException('Pesanan yang dibatalkan tidak dapat diubah');
+      if (order.status === dto.status) {
+        return;
+      }
+
+      const allowed = ALLOWED_TRANSITIONS[order.status] ?? [];
+      if (!allowed.includes(dto.status)) {
+        throw new BadRequestException(
+          `Transisi status pesanan dari "${order.status}" ke "${dto.status}" tidak diperbolehkan`,
+        );
       }
 
       if (dto.status === 'cancelled') {
-        for (const item of order.items) {
+        const items = await manager.find(OrderItem, {
+          where: { orderId: order.id },
+          order: { bookId: 'ASC' },
+        });
+        for (const item of items) {
           await manager.increment(Book, { id: item.bookId }, 'stock', item.quantity);
         }
       }

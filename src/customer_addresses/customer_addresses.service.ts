@@ -9,4 +9,14 @@ export class CustomerAddressService extends CrudService<CustomerAddress> {
   constructor(@InjectRepository(CustomerAddress) repo: Repository<CustomerAddress>) {
     super(repo, { customer: true });
   }
+
+  override findAll(customerId?: string): Promise<CustomerAddress[]> {
+    if (!customerId) {
+      return super.findAll();
+    }
+    return this.repo.find({
+      where: { customerId },
+      relations: this.relations,
+    });
+  }
 }

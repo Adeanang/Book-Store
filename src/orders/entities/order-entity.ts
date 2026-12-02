@@ -14,6 +14,7 @@ import { Customer } from '../../customers/entities/customer-entity.js';
 import { OrderItem } from '../../order_items/entities/order-item-entity.js';
 import { Payment } from '../../payments/entities/payment-entity.js';
 import { Shipment } from '../../shipments/entities/shipment-entity.js';
+import { DecimalTransformer } from '../../common/decimal.transformer.js';
 
 @Entity({ name: 'orders' })
 export class Order {
@@ -35,6 +36,7 @@ export class Order {
     scale: 2,
     name: 'total_amount',
     default: 0,
+    transformer: new DecimalTransformer(),
   })
   totalAmount: number;
 

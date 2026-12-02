@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { CustomerAddressService } from './customer_addresses.service.js';
 import { CreateCustomerAddressDto } from './dto/create-customer-address-dto.js';
@@ -17,8 +18,11 @@ export class CustomerAddressController {
   constructor(private readonly service: CustomerAddressService) {}
 
   @Get()
-  findAll() {
-    return this.service.findAll();
+  findAll(
+    @Query('customerId', new ParseUUIDPipe({ optional: true }))
+    customerId?: string,
+  ) {
+    return this.service.findAll(customerId);
   }
 
   @Get(':id')

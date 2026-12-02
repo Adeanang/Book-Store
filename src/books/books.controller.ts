@@ -7,10 +7,13 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
+  Query,
 } from '@nestjs/common';
 import { BooksService } from './books.service.js';
 import { CreateBookDto } from './dto/create-book-dto.js';
 import { UpdateBookDto } from './dto/update-book-dto.js';
+import { QueryBookDto } from './dto/query-book-dto.js';
 
 @Controller('books')
 export class BooksController {
@@ -18,8 +21,8 @@ export class BooksController {
 
   // GET /books
   @Get()
-  getBooks() {
-    return this.booksService.findAll();
+  getBooks(@Query() query: QueryBookDto) {
+    return this.booksService.findAll(query);
   }
 
   // GET /books/:id
@@ -32,6 +35,15 @@ export class BooksController {
   @Post()
   createBook(@Body() createBookDto: CreateBookDto) {
     return this.booksService.create(createBookDto);
+  }
+
+  // PUT /books/:id
+  @Put(':id')
+  replaceBook(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() createBookDto: CreateBookDto,
+  ) {
+    return this.booksService.replace(id, createBookDto);
   }
 
   // PATCH /books/:id

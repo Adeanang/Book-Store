@@ -32,7 +32,12 @@ export class AuthService {
   ];
 
   private toPublic(u: user): PublicUser {
-    const { password, recoveryToken, recoveryTokenExpires, ...safe } = u;
+    const {
+      password: _password,
+      recoveryToken: _recoveryToken,
+      recoveryTokenExpires: _recoveryTokenExpires,
+      ...safe
+    } = u;
     return safe;
   }
 

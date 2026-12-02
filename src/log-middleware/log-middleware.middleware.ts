@@ -10,19 +10,15 @@ export class LogMiddlewareMiddleware implements NestMiddleware {
     const userAgent = req.get('user-agent') || '';
     const starTime = Date.now();
 
-    res.on ('finish', () => {
-      const {statusCode } = res;
-      const contenLength = res.get ('contenLength');
-      const ResponseTime = Date.now () - starTime;
+    res.on('finish', () => {
+      const { statusCode } = res;
+      const contentLength = res.get('content-length');
+      const responseTime = Date.now() - starTime;
 
-
-       this.logger.log(
-        `${method} ${originalUrl} ${statusCode} ${contenLength || 0} - ${ResponseTime}ms ${userAgent} ${ip}`,
-        
-       );
-    }
-
-    );
+      this.logger.log(
+        `${method} ${originalUrl} ${statusCode} ${contentLength || 0} - ${responseTime}ms ${userAgent} ${ip}`,
+      );
+    });
 
     next();
   }

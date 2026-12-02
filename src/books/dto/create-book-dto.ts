@@ -17,7 +17,7 @@ import {
 export class CreateBookDto {
   @IsString({ message: 'Judul harus berupa teks' })
   @IsNotEmpty({ message: 'Judul harus diisi' })
-  @MaxLength(150)
+  @MaxLength(200)
   readonly title: string;
 
   @IsString({ message: 'ISBN harus berupa teks' })
@@ -26,8 +26,13 @@ export class CreateBookDto {
   readonly isbn: string;
 
   @IsOptional()
+  @IsString({ message: 'Nama penulis harus berupa teks' })
+  @MaxLength(150)
+  readonly author?: string;
+
+  @IsOptional()
   @IsInt({ message: 'Tahun terbit harus berupa angka bulat' })
-  @Min(1000, { message: 'Tahun terbit minimal 1000' })
+  @Min(1450, { message: 'Tahun terbit minimal 1450' })
   @Max(new Date().getFullYear(), {
     message: 'Tahun terbit tidak boleh melebihi tahun sekarang',
   })

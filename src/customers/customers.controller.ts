@@ -26,6 +26,11 @@ export class CustomerController {
     return this.service.findOne(id);
   }
 
+  @Get(':id/orders')
+  findOrders(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.findOrders(id);
+  }
+
   @Post()
   create(@Body() dto: CreateCustomerDto) {
     return this.service.create(dto);

@@ -8,6 +8,7 @@ import {
   type Relation,
 } from 'typeorm';
 import { Order } from '../../orders/entities/order-entity.js';
+import { DecimalTransformer } from '../../common/decimal.transformer.js';
 
 @Entity({ name: 'payments' })
 export class Payment {
@@ -20,7 +21,12 @@ export class Payment {
   @Column({ type: 'varchar', length: 50, name: 'payment_method' })
   paymentMethod: string;
 
-  @Column({ type: 'decimal', precision: 12, scale: 2 })
+  @Column({
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    transformer: new DecimalTransformer(),
+  })
   amount: number;
 
   @Column({ type: 'varchar', length: 30, default: 'pending' })

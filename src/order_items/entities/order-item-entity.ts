@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 import { Order } from '../../orders/entities/order-entity.js';
 import { Book } from '../../books/entities/book-entity.js';
+import { DecimalTransformer } from '../../common/decimal.transformer.js';
 
 @Entity({ name: 'order_items' })
 export class OrderItem {
@@ -24,10 +25,20 @@ export class OrderItem {
   quantity: number;
 
   // snapshot harga satuan saat transaksi
-  @Column({ type: 'decimal', precision: 12, scale: 2 })
+  @Column({
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    transformer: new DecimalTransformer(),
+  })
   price: number;
 
-  @Column({ type: 'decimal', precision: 12, scale: 2 })
+  @Column({
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    transformer: new DecimalTransformer(),
+  })
   subtotal: number;
 
   @ManyToOne(() => Order, (order) => order.items, {
